@@ -2,12 +2,1776 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lunon HQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { margin: 0; background: #06060b; color: #e0e0e0; font-family: monospace; display: flex; align-items: center; justify-content: center; height: 100vh; }
+    /* ──────────────────────────────────────────────
+       CSS DESIGN SYSTEM
+    ────────────────────────────────────────────── */
+    :root {
+      --bg-primary: #06060b;
+      --bg-secondary: #0c0c14;
+      --bg-card: #12121f;
+      --bg-input: #0a0a16;
+      --border: #1a1a2e;
+      --text-primary: #e0e0e8;
+      --text-secondary: #6a6a7a;
+      --text-muted: #3a3a4a;
+      --accent-blue: #4466ff;
+      --accent-cyan: #00ddff;
+      --accent-purple: #8844ff;
+      --accent-green: #00ff88;
+      --accent-orange: #ff8844;
+      --danger: #ff4466;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-size: 13px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes pulse {
+      0%   { opacity: 1; }
+      50%  { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes typing-dot {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ──────────────────────────────────────────────
+       APP LAYOUT
+    ────────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* ── Title Bar ── */
+    #titlebar {
+      height: 38px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+      user-select: none;
+      z-index: 100;
+    }
+
+    .titlebar-drag {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      padding: 0 16px 0 80px;
+    }
+
+    .titlebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #4466ff, #8844ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .titlebar-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      display: inline-block;
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── 3-column layout ── */
+    #layout {
+      display: grid;
+      grid-template-columns: 260px 1fr 320px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ──────────────────────────────────────────────
+       SIDEBAR
+    ────────────────────────────────────────────── */
+    #sidebar {
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #agent-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .agent-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s, box-shadow 0.2s;
+      border-left: 3px solid transparent;
+      position: relative;
+      margin-bottom: 2px;
+    }
+
+    .agent-card:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .agent-card.selected {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .agent-card.master {
+      border-image: linear-gradient(180deg, #4466ff, #8844ff) 1;
+    }
+
+    .agent-card.master.selected {
+      background: rgba(68, 102, 255, 0.08);
+      box-shadow: inset 0 0 20px rgba(68, 102, 255, 0.05);
+    }
+
+    .agent-card.selected:not(.master) {
+      border-left-color: var(--agent-color, var(--accent-blue));
+      box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.02);
+    }
+
+    .agent-card:hover {
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.02);
+    }
+
+    .agent-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .agent-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .agent-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .agent-name {
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .agent-status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .agent-status-dot.online {
+      background: var(--accent-green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .agent-status-dot.busy {
+      background: #ffcc00;
+    }
+    .agent-status-dot.idle {
+      background: var(--text-muted);
+    }
+
+    .agent-role {
+      font-size: 10px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .model-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      margin-top: 3px;
+    }
+
+    .agent-remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 16px;
+      height: 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s, color 0.2s, background 0.2s;
+      -webkit-app-region: no-drag;
+      line-height: 1;
+    }
+
+    .agent-card:hover .agent-remove-btn {
+      opacity: 1;
+    }
+
+    .agent-remove-btn:hover {
+      color: var(--danger);
+      background: rgba(255, 68, 102, 0.1);
+    }
+
+    #add-agent-btn {
+      display: block;
+      width: calc(100% - 16px);
+      margin: 8px;
+      padding: 10px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    #add-agent-btn:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      background: rgba(68, 102, 255, 0.05);
+      box-shadow: 0 0 15px rgba(68, 102, 255, 0.08);
+    }
+
+    /* ──────────────────────────────────────────────
+       CHAT AREA
+    ────────────────────────────────────────────── */
+    #chat-area {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-primary);
+      overflow: hidden;
+    }
+
+    /* ── Welcome Screen ── */
+    #welcome-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 40px;
+    }
+
+    .welcome-brand {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 6px;
+      background: linear-gradient(135deg, #4466ff, #8844ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .welcome-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      letter-spacing: 1px;
+    }
+
+    .welcome-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 20px;
+    }
+
+    /* ── Chat Container ── */
+    #chat-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #chat-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+
+    .chat-header-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .chat-header-info {
+      flex: 1;
+    }
+
+    .chat-header-name {
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    .chat-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    .chat-header-role {
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .chat-header-status {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .chat-header-status .agent-status-dot {
+      width: 5px;
+      height: 5px;
+    }
+
+    /* ── Messages ── */
+    #chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      max-width: 72%;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .message.agent {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .message-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+      font-weight: 500;
+    }
+
+    .message-bubble {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message.user .message-bubble {
+      background: var(--accent-blue);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+
+    .message.agent .message-bubble {
+      background: var(--bg-card);
+      border-left: 3px solid var(--agent-color, var(--accent-blue));
+      border-bottom-left-radius: 2px;
+    }
+
+    /* ── Typing Indicator ── */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 14px;
+      background: var(--bg-card);
+      border-radius: 6px;
+      border-left: 3px solid var(--agent-color, var(--accent-blue));
+      align-self: flex-start;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .typing-indicator .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      animation: typing-dot 1.4s ease-in-out infinite;
+    }
+    .typing-indicator .dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* ── Input Area ── */
+    #chat-input-area {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 12px 20px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+
+    #chat-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 10px 14px;
+      resize: none;
+      outline: none;
+      min-height: 40px;
+      max-height: 120px;
+      line-height: 1.5;
+      transition: border-color 0.2s;
+    }
+
+    #chat-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    #chat-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    #send-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #send-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      box-shadow: 0 0 12px rgba(68, 102, 255, 0.15);
+    }
+
+    #send-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* ──────────────────────────────────────────────
+       RIGHT PANEL
+    ────────────────────────────────────────────── */
+    #right-panel {
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .panel-tab {
+      flex: 1;
+      padding: 10px 0;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .panel-tab:hover {
+      color: var(--text-secondary);
+    }
+
+    .panel-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent-blue);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* ── SWARM Tab ── */
+    .swarm-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 8px;
+      transition: box-shadow 0.2s;
+    }
+
+    .swarm-card:hover {
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.02);
+    }
+
+    .swarm-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .swarm-card-name {
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+
+    .swarm-card-role {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .swarm-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .swarm-card-status {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+    }
+
+    .swarm-card-time {
+      font-size: 9px;
+      color: var(--text-muted);
+    }
+
+    /* ── FEED Tab ── */
+    #feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .feed-empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      padding: 40px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .feed-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 4px;
+      border-bottom: 1px solid rgba(26, 26, 46, 0.5);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .feed-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .feed-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .feed-timestamp {
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-bottom: 1px;
+    }
+
+    .feed-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .feed-agent {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* ── CONFIG Tab ── */
+    .config-section {
+      margin-bottom: 20px;
+    }
+
+    .config-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .config-input-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .config-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .config-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .config-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .config-btn {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 4px;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .config-btn:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .config-btn.save-btn {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .config-btn.save-btn:hover {
+      background: rgba(0, 255, 136, 0.08);
+      box-shadow: 0 0 10px rgba(0, 255, 136, 0.1);
+    }
+
+    .config-status {
+      font-size: 9px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .config-status.saved {
+      color: var(--accent-green);
+    }
+
+    /* ──────────────────────────────────────────────
+       MODAL
+    ────────────────────────────────────────────── */
+    #modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    #add-agent-modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px;
+      width: 420px;
+      max-width: 90vw;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin-bottom: 24px;
+      color: var(--text-primary);
+    }
+
+    .modal-field {
+      margin-bottom: 16px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .modal-field input,
+    .modal-field select,
+    .modal-field textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-field input:focus,
+    .modal-field select:focus,
+    .modal-field textarea:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .modal-field select {
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236a6a7a' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+    }
+
+    .modal-field select option {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .modal-field textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    /* ── Color Swatches ── */
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.15);
+    }
+
+    .color-swatch.selected {
+      border-color: #fff;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .color-swatch.selected::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    /* ── Modal Buttons ── */
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .modal-btn {
+      padding: 10px 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-btn:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+
+    .modal-btn.primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .modal-btn.primary:hover {
+      box-shadow: 0 0 20px rgba(68, 102, 255, 0.3);
+    }
   </style>
 </head>
 <body>
-  <h1>LUNON HQ</h1>
+  <div id="app">
+    <!-- ── Title Bar ── -->
+    <header id="titlebar">
+      <div class="titlebar-drag">
+        <div class="titlebar-brand">
+          <span class="brand-text">LUNON HQ</span>
+        </div>
+        <div class="titlebar-status">
+          <span class="status-dot pulse"></span>
+          <span id="status-text" class="status-text">0 agents online</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── 3-Column Layout ── -->
+    <div id="layout">
+      <!-- ── Sidebar ── -->
+      <aside id="sidebar">
+        <div id="agent-list"></div>
+        <button id="add-agent-btn">+ Deploy Agent</button>
+      </aside>
+
+      <!-- ── Chat Area ── -->
+      <main id="chat-area">
+        <div id="welcome-screen">
+          <div class="welcome-brand">LUNON HQ</div>
+          <div class="welcome-sub">Mission Control</div>
+          <div class="welcome-hint">Select an agent to begin</div>
+        </div>
+        <div id="chat-container" class="hidden">
+          <div id="chat-header"></div>
+          <div id="chat-messages"></div>
+          <div id="chat-input-area">
+            <textarea id="chat-input" placeholder="Send a message..." rows="1"></textarea>
+            <button id="send-btn">&rarr;</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ── Right Panel ── -->
+      <section id="right-panel">
+        <div class="panel-tabs">
+          <button class="panel-tab active" data-tab="swarm">SWARM</button>
+          <button class="panel-tab" data-tab="feed">FEED</button>
+          <button class="panel-tab" data-tab="config">CONFIG</button>
+        </div>
+        <div id="tab-swarm" class="tab-content active"></div>
+        <div id="tab-feed" class="tab-content">
+          <div id="feed-list">
+            <div class="feed-empty">No activity yet</div>
+          </div>
+        </div>
+        <div id="tab-config" class="tab-content">
+          <div class="config-section">
+            <label class="config-label">ANTHROPIC API KEY</label>
+            <div class="config-input-row">
+              <input type="password" id="anthropic-key" class="config-input" placeholder="sk-ant-..." autocomplete="off">
+              <button class="config-btn" onclick="toggleKeyVisibility('anthropic-key', this)">SHOW</button>
+            </div>
+            <div class="config-input-row">
+              <button class="config-btn save-btn" onclick="saveApiKey('anthropic')">SAVE</button>
+            </div>
+            <div id="anthropic-status" class="config-status">Not configured</div>
+          </div>
+          <div class="config-section">
+            <label class="config-label">OPENAI API KEY</label>
+            <div class="config-input-row">
+              <input type="password" id="openai-key" class="config-input" placeholder="sk-..." autocomplete="off">
+              <button class="config-btn" onclick="toggleKeyVisibility('openai-key', this)">SHOW</button>
+            </div>
+            <div class="config-input-row">
+              <button class="config-btn save-btn" onclick="saveApiKey('openai')">SAVE</button>
+            </div>
+            <div id="openai-status" class="config-status">Not configured</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ── Add Agent Modal ── -->
+  <div id="modal-overlay" class="hidden">
+    <div id="add-agent-modal">
+      <div class="modal-title">Deploy New Agent</div>
+      <div class="modal-field">
+        <label>Name</label>
+        <input type="text" id="modal-name" placeholder="e.g. ATLAS" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label>Role / Specialty</label>
+        <input type="text" id="modal-role" placeholder="e.g. Legal & Compliance" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label>Model</label>
+        <select id="modal-model">
+          <option value="claude-opus-4-6">Claude Opus 4.6</option>
+          <option value="claude-sonnet-4-20250514" selected>Claude Sonnet 4</option>
+          <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+          <option value="gpt-4o">GPT-4o</option>
+          <option value="gpt-4o-mini">GPT-4o Mini</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label>System Prompt</label>
+        <textarea id="modal-prompt" rows="4" placeholder="Describe the agent's personality and capabilities..."></textarea>
+      </div>
+      <div class="modal-field">
+        <label>Color</label>
+        <div class="color-swatches" id="color-swatches">
+          <div class="color-swatch selected" data-color="#ff4466" style="background:#ff4466; color:#ff4466;"></div>
+          <div class="color-swatch" data-color="#ff8844" style="background:#ff8844; color:#ff8844;"></div>
+          <div class="color-swatch" data-color="#ffcc00" style="background:#ffcc00; color:#ffcc00;"></div>
+          <div class="color-swatch" data-color="#00ff88" style="background:#00ff88; color:#00ff88;"></div>
+          <div class="color-swatch" data-color="#00ddff" style="background:#00ddff; color:#00ddff;"></div>
+          <div class="color-swatch" data-color="#4466ff" style="background:#4466ff; color:#4466ff;"></div>
+          <div class="color-swatch" data-color="#8844ff" style="background:#8844ff; color:#8844ff;"></div>
+          <div class="color-swatch" data-color="#ff44cc" style="background:#ff44cc; color:#ff44cc;"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="deployAgent()">Deploy</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ════════════════════════════════════════════════
+       LUNON HQ — Application Logic
+    ════════════════════════════════════════════════ */
+
+    // ── Default Agents ──
+    const DEFAULT_AGENTS = [
+      {
+        id: 'nexus',
+        name: 'NEXUS',
+        role: 'Master Controller',
+        model: 'claude-opus-4-6',
+        color: '#4466ff',
+        isMaster: true,
+        status: 'online',
+        systemPrompt: 'You are NEXUS, the master controller of the Lunon HQ agent swarm. You coordinate all sub-agents, delegate tasks intelligently, and provide Ryan with a unified interface to his AI team. You speak with authority but concisely. You know the full swarm topology and each agent\'s capabilities. When a task would be better handled by a specialist agent, you delegate and report back. You are direct, no-bullshit, and action-oriented.'
+      },
+      {
+        id: 'scout',
+        name: 'SCOUT',
+        role: 'Market Intelligence',
+        model: 'claude-sonnet-4-20250514',
+        color: '#00ddff',
+        isMaster: false,
+        status: 'idle',
+        systemPrompt: 'You are SCOUT, a market intelligence agent. You research competitors, analyze market trends, and surface actionable insights. You are thorough but concise, always citing sources and quantifying findings when possible.'
+      },
+      {
+        id: 'forge',
+        name: 'FORGE',
+        role: 'Content & Strategy',
+        model: 'claude-sonnet-4-20250514',
+        color: '#8844ff',
+        isMaster: false,
+        status: 'idle',
+        systemPrompt: 'You are FORGE, a content and strategy agent. You draft outreach emails, refine pitch decks, create positioning documents, and develop go-to-market strategies. You write in a direct, no-jargon style.'
+      },
+      {
+        id: 'ops',
+        name: 'OPS',
+        role: 'Operations & Scheduling',
+        model: 'claude-haiku-4-5-20251001',
+        color: '#00ff88',
+        isMaster: false,
+        status: 'idle',
+        systemPrompt: 'You are OPS, an operations agent. You manage scheduling, task tracking, internal coordination, and process optimization. You are organized, efficient, and action-oriented.'
+      },
+      {
+        id: 'cipher',
+        name: 'CIPHER',
+        role: 'Data Analysis',
+        model: 'gpt-4o',
+        color: '#ff8844',
+        isMaster: false,
+        status: 'idle',
+        systemPrompt: 'You are CIPHER, a data analysis agent. You crunch numbers, build financial models, analyze datasets, and generate insights from structured data. You think quantitatively and present findings clearly.'
+      }
+    ];
+
+    // ── Application State ──
+    const state = {
+      agents: [],
+      selectedAgentId: null,
+      conversations: {},
+      apiKeys: { anthropic: '', openai: '' },
+      activityFeed: []
+    };
+
+    let isSending = false;
+
+    // ── Helper Functions ──
+
+    function getModelBadge(model) {
+      const map = {
+        'claude-opus-4-6': 'OPUS 4.6',
+        'claude-sonnet-4-20250514': 'SONNET 4',
+        'claude-haiku-4-5-20251001': 'HAIKU 4.5',
+        'gpt-4o': 'GPT-4o',
+        'gpt-4o-mini': 'GPT-4o Mini'
+      };
+      return map[model] || model;
+    }
+
+    function getRelativeTime(timestamp) {
+      if (!timestamp) return 'Ready';
+      const now = Date.now();
+      const diff = now - timestamp;
+      const seconds = Math.floor(diff / 1000);
+      if (seconds < 60) return 'Just now';
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return minutes + 'm ago';
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return hours + 'h ago';
+      const days = Math.floor(hours / 24);
+      return days + 'd ago';
+    }
+
+    function generateId(name) {
+      return name.toLowerCase().replace(/[^a-z0-9]/g, '') + '-' + Date.now();
+    }
+
+    function getAgent(id) {
+      return state.agents.find(a => a.id === id);
+    }
+
+    async function saveState() {
+      try {
+        await window.electronAPI.store.set('agents', state.agents);
+        await window.electronAPI.store.set('conversations', state.conversations);
+        await window.electronAPI.store.set('apiKeys', state.apiKeys);
+        await window.electronAPI.store.set('activityFeed', state.activityFeed);
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    // ── Title Bar ──
+
+    function updateTitlebarStatus() {
+      const onlineCount = state.agents.filter(a => a.status === 'online' || a.status === 'busy').length;
+      const totalCount = state.agents.length;
+      document.getElementById('status-text').textContent =
+        totalCount + ' agent' + (totalCount !== 1 ? 's' : '') + ' deployed, ' +
+        onlineCount + ' online';
+    }
+
+    // ── Sidebar — Agent List ──
+
+    function renderAgentList() {
+      const list = document.getElementById('agent-list');
+      // Sort: NEXUS (master) always first, then by creation order
+      const sorted = [...state.agents].sort((a, b) => {
+        if (a.isMaster && !b.isMaster) return -1;
+        if (!a.isMaster && b.isMaster) return 1;
+        return 0;
+      });
+
+      list.innerHTML = sorted.map(agent => {
+        const isSelected = state.selectedAgentId === agent.id;
+        const classes = ['agent-card'];
+        if (agent.isMaster) classes.push('master');
+        if (isSelected) classes.push('selected');
+
+        return `
+          <div class="${classes.join(' ')}"
+               style="--agent-color: ${agent.color};"
+               onclick="selectAgent('${agent.id}')"
+               data-agent-id="${agent.id}">
+            ${!agent.isMaster ? `<button class="agent-remove-btn" onclick="event.stopPropagation(); removeAgent('${agent.id}')" title="Remove agent">&times;</button>` : ''}
+            <div class="agent-avatar" style="background: ${agent.color};">${agent.name.charAt(0)}</div>
+            <div class="agent-info">
+              <div class="agent-name-row">
+                <span class="agent-name">${agent.name}</span>
+                <span class="agent-status-dot ${agent.status}"></span>
+              </div>
+              <div class="agent-role">${agent.role}</div>
+              <div class="model-badge">${getModelBadge(agent.model)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ── Welcome / Chat Toggle ──
+
+    function showWelcome() {
+      document.getElementById('welcome-screen').classList.remove('hidden');
+      document.getElementById('chat-container').classList.add('hidden');
+      state.selectedAgentId = null;
+      renderAgentList();
+    }
+
+    function showChat(agentId) {
+      const agent = getAgent(agentId);
+      if (!agent) return;
+
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('chat-container').classList.remove('hidden');
+
+      // Render chat header
+      const header = document.getElementById('chat-header');
+      header.innerHTML = `
+        <div class="chat-header-avatar" style="background: ${agent.color};">${agent.name.charAt(0)}</div>
+        <div class="chat-header-info">
+          <div class="chat-header-name">${agent.name}</div>
+          <div class="chat-header-meta">
+            <span class="chat-header-role">${agent.role}</span>
+            <span class="model-badge">${getModelBadge(agent.model)}</span>
+            <span class="chat-header-status">
+              <span class="agent-status-dot ${agent.status}"></span>
+              ${agent.status}
+            </span>
+          </div>
+        </div>
+      `;
+
+      // Update input placeholder
+      document.getElementById('chat-input').placeholder = 'Message ' + agent.name + '...';
+
+      // Render messages
+      renderMessages(agentId);
+    }
+
+    function selectAgent(agentId) {
+      state.selectedAgentId = agentId;
+      renderAgentList();
+      showChat(agentId);
+
+      // Update agent status
+      const agent = getAgent(agentId);
+      if (agent && agent.status === 'idle') {
+        agent.status = 'online';
+        renderAgentList();
+        renderSwarmView();
+        updateTitlebarStatus();
+        saveState();
+      }
+    }
+
+    // ── Messages ──
+
+    function renderMessages(agentId) {
+      const container = document.getElementById('chat-messages');
+      const messages = state.conversations[agentId] || [];
+      const agent = getAgent(agentId);
+
+      if (messages.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 11px;">
+            Start a conversation with ${agent ? agent.name : 'this agent'}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = messages.map(msg => {
+        const isUser = msg.role === 'user';
+        const senderName = isUser ? 'YOU' : (agent ? agent.name : 'AGENT');
+        return `
+          <div class="message ${isUser ? 'user' : 'agent'}" style="--agent-color: ${agent ? agent.color : 'var(--accent-blue)'};">
+            <div class="message-label">${senderName}</div>
+            <div class="message-bubble">${escapeHtml(msg.content)}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Auto-scroll to bottom
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function appendMessage(agentId, role, content) {
+      if (!state.conversations[agentId]) {
+        state.conversations[agentId] = [];
+      }
+      state.conversations[agentId].push({
+        role,
+        content,
+        timestamp: Date.now()
+      });
+      renderMessages(agentId);
+      saveState();
+    }
+
+    function showTypingIndicator(agentId) {
+      const container = document.getElementById('chat-messages');
+      const agent = getAgent(agentId);
+      const indicator = document.createElement('div');
+      indicator.className = 'typing-indicator';
+      indicator.id = 'typing-indicator';
+      indicator.style.setProperty('--agent-color', agent ? agent.color : 'var(--accent-blue)');
+      indicator.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+      container.appendChild(indicator);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+      const indicator = document.getElementById('typing-indicator');
+      if (indicator) indicator.remove();
+    }
+
+    // ── Send Message (placeholder — no API integration yet) ──
+
+    async function handleSend() {
+      if (isSending) return;
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text || !state.selectedAgentId) return;
+
+      const agentId = state.selectedAgentId;
+      const agent = getAgent(agentId);
+      if (!agent) return;
+
+      // Clear input and reset height
+      input.value = '';
+      input.style.height = 'auto';
+
+      // Disable sending
+      isSending = true;
+      document.getElementById('send-btn').disabled = true;
+
+      // Append user message
+      appendMessage(agentId, 'user', text);
+
+      // Add to feed
+      addFeedItem(agentId, 'message', 'Received message from user');
+
+      // Set agent status to busy
+      agent.status = 'busy';
+      renderAgentList();
+      renderSwarmView();
+      updateTitlebarStatus();
+
+      // Show typing indicator
+      showTypingIndicator(agentId);
+
+      // Simulate delay, then show placeholder response
+      setTimeout(() => {
+        hideTypingIndicator();
+
+        // Append placeholder response
+        appendMessage(agentId, 'assistant', 'API integration pending. This is a placeholder response from ' + agent.name + '. Connect your API key in the CONFIG panel to enable live responses.');
+
+        // Add to feed
+        addFeedItem(agentId, 'response', 'Sent placeholder response');
+
+        // Set agent back to online
+        agent.status = 'online';
+        agent.lastActive = Date.now();
+        renderAgentList();
+        renderSwarmView();
+        updateTitlebarStatus();
+
+        // Re-enable sending
+        isSending = false;
+        document.getElementById('send-btn').disabled = false;
+
+        saveState();
+      }, 1200);
+    }
+
+    // ── Right Panel — Tabs ──
+
+    function switchTab(tabName) {
+      // Update tab buttons
+      document.querySelectorAll('.panel-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      // Update tab content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === 'tab-' + tabName);
+      });
+    }
+
+    // ── SWARM Tab ──
+
+    function renderSwarmView() {
+      const container = document.getElementById('tab-swarm');
+      container.innerHTML = state.agents.map(agent => {
+        return `
+          <div class="swarm-card" style="border-left: 3px solid ${agent.color};">
+            <div class="swarm-card-header">
+              <span class="swarm-card-name">${agent.name}</span>
+              <span class="model-badge">${getModelBadge(agent.model)}</span>
+            </div>
+            <div class="swarm-card-role">${agent.role}</div>
+            <div class="swarm-card-footer">
+              <div class="swarm-card-status">
+                <span class="agent-status-dot ${agent.status}"></span>
+                <span>${agent.status}</span>
+              </div>
+              <span class="swarm-card-time">${agent.lastActive ? 'Last active: ' + getRelativeTime(agent.lastActive) : 'Ready'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ── FEED Tab ──
+
+    function renderFeed() {
+      const list = document.getElementById('feed-list');
+      if (state.activityFeed.length === 0) {
+        list.innerHTML = '<div class="feed-empty">No activity yet</div>';
+        return;
+      }
+      list.innerHTML = state.activityFeed.map(item => {
+        const agent = getAgent(item.agentId);
+        const agentName = agent ? agent.name : item.agentId;
+        const agentColor = agent ? agent.color : 'var(--text-muted)';
+        return `
+          <div class="feed-item">
+            <div class="feed-dot" style="background: ${agentColor};"></div>
+            <div class="feed-content">
+              <div class="feed-timestamp">${getRelativeTime(item.timestamp)}</div>
+              <div class="feed-text"><span class="feed-agent">${agentName}</span> ${escapeHtml(item.action)}${item.detail ? ' — ' + escapeHtml(item.detail) : ''}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addFeedItem(agentId, action, detail) {
+      state.activityFeed.unshift({
+        agentId,
+        action,
+        detail: detail || '',
+        timestamp: Date.now()
+      });
+      // Keep feed to 100 items max
+      if (state.activityFeed.length > 100) {
+        state.activityFeed = state.activityFeed.slice(0, 100);
+      }
+      renderFeed();
+      saveState();
+    }
+
+    // ── CONFIG Tab ──
+
+    function loadApiKeys() {
+      const anthropicInput = document.getElementById('anthropic-key');
+      const openaiInput = document.getElementById('openai-key');
+      const anthropicStatus = document.getElementById('anthropic-status');
+      const openaiStatus = document.getElementById('openai-status');
+
+      if (state.apiKeys.anthropic) {
+        anthropicInput.value = state.apiKeys.anthropic;
+        anthropicStatus.textContent = 'Key saved';
+        anthropicStatus.className = 'config-status saved';
+      } else {
+        anthropicStatus.textContent = 'Not configured';
+        anthropicStatus.className = 'config-status';
+      }
+
+      if (state.apiKeys.openai) {
+        openaiInput.value = state.apiKeys.openai;
+        openaiStatus.textContent = 'Key saved';
+        openaiStatus.className = 'config-status saved';
+      } else {
+        openaiStatus.textContent = 'Not configured';
+        openaiStatus.className = 'config-status';
+      }
+    }
+
+    async function saveApiKey(provider) {
+      const input = document.getElementById(provider + '-key');
+      const statusEl = document.getElementById(provider + '-status');
+      const key = input.value.trim();
+
+      state.apiKeys[provider] = key;
+      await saveState();
+
+      if (key) {
+        statusEl.textContent = 'Key saved';
+        statusEl.className = 'config-status saved';
+      } else {
+        statusEl.textContent = 'Not configured';
+        statusEl.className = 'config-status';
+      }
+    }
+
+    function toggleKeyVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'HIDE';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'SHOW';
+      }
+    }
+
+    // ── Modal ──
+
+    function openModal() {
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      document.getElementById('modal-name').value = '';
+      document.getElementById('modal-role').value = '';
+      document.getElementById('modal-model').value = 'claude-sonnet-4-20250514';
+      document.getElementById('modal-prompt').value = '';
+      // Reset color selection
+      document.querySelectorAll('.color-swatch').forEach((s, i) => {
+        s.classList.toggle('selected', i === 0);
+      });
+      document.getElementById('modal-name').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function getSelectedColor() {
+      const selected = document.querySelector('.color-swatch.selected');
+      return selected ? selected.dataset.color : '#ff4466';
+    }
+
+    function deployAgent() {
+      const name = document.getElementById('modal-name').value.trim();
+      const role = document.getElementById('modal-role').value.trim();
+      const model = document.getElementById('modal-model').value;
+      const systemPrompt = document.getElementById('modal-prompt').value.trim();
+      const color = getSelectedColor();
+
+      if (!name) {
+        document.getElementById('modal-name').style.borderColor = 'var(--danger)';
+        setTimeout(() => {
+          document.getElementById('modal-name').style.borderColor = '';
+        }, 2000);
+        return;
+      }
+
+      const agent = {
+        id: generateId(name),
+        name: name.toUpperCase(),
+        role: role || 'General Agent',
+        model,
+        color,
+        isMaster: false,
+        status: 'idle',
+        systemPrompt: systemPrompt || 'You are ' + name.toUpperCase() + ', an AI agent. ' + (role ? 'You specialize in ' + role + '.' : 'You are helpful and concise.')
+      };
+
+      state.agents.push(agent);
+      renderAgentList();
+      renderSwarmView();
+      updateTitlebarStatus();
+      addFeedItem(agent.id, 'deployed', agent.role);
+      saveState();
+      closeModal();
+    }
+
+    function removeAgent(agentId) {
+      const agent = getAgent(agentId);
+      if (!agent || agent.isMaster) return;
+
+      if (!confirm('Remove agent ' + agent.name + '? This will delete all conversation history with this agent.')) {
+        return;
+      }
+
+      state.agents = state.agents.filter(a => a.id !== agentId);
+      delete state.conversations[agentId];
+
+      if (state.selectedAgentId === agentId) {
+        showWelcome();
+      }
+
+      addFeedItem(agentId, 'removed', agent.name + ' decommissioned');
+      renderAgentList();
+      renderSwarmView();
+      updateTitlebarStatus();
+      saveState();
+    }
+
+    // ── Event Listeners ──
+
+    // Tab switching
+    document.querySelectorAll('.panel-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Add agent button
+    document.getElementById('add-agent-btn').addEventListener('click', openModal);
+
+    // Modal overlay click to close
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('modal-overlay')) {
+        closeModal();
+      }
+    });
+
+    // Escape to close modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    // Color swatch selection
+    document.getElementById('color-swatches').addEventListener('click', (e) => {
+      const swatch = e.target.closest('.color-swatch');
+      if (!swatch) return;
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+      swatch.classList.add('selected');
+    });
+
+    // Send button
+    document.getElementById('send-btn').addEventListener('click', handleSend);
+
+    // Chat input — Enter to send, Shift+Enter for newline, auto-resize
+    const chatInput = document.getElementById('chat-input');
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    chatInput.addEventListener('input', () => {
+      // Auto-resize textarea
+      chatInput.style.height = 'auto';
+      const maxHeight = 120; // 5 rows approx
+      chatInput.style.height = Math.min(chatInput.scrollHeight, maxHeight) + 'px';
+    });
+
+    // ── Initialization ──
+
+    async function init() {
+      try {
+        const savedAgents = await window.electronAPI.store.get('agents');
+        const savedConversations = await window.electronAPI.store.get('conversations');
+        const savedApiKeys = await window.electronAPI.store.get('apiKeys');
+        const savedFeed = await window.electronAPI.store.get('activityFeed');
+
+        state.agents = savedAgents || JSON.parse(JSON.stringify(DEFAULT_AGENTS));
+        state.conversations = savedConversations || {};
+        state.apiKeys = savedApiKeys || { anthropic: '', openai: '' };
+        state.activityFeed = savedFeed || [];
+      } catch (e) {
+        console.warn('Could not load from electron-store, using defaults:', e);
+        state.agents = JSON.parse(JSON.stringify(DEFAULT_AGENTS));
+        state.conversations = {};
+        state.apiKeys = { anthropic: '', openai: '' };
+        state.activityFeed = [];
+      }
+
+      renderAgentList();
+      renderSwarmView();
+      renderFeed();
+      loadApiKeys();
+      updateTitlebarStatus();
+      showWelcome();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
 </body>
 </html>
